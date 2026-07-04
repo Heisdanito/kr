@@ -39,6 +39,19 @@ final class SaleController
     public function show(int $id): never
     {
         Auth::requireUser();
+        $receipt = $this->receipt($id);
+        if ($receipt === null) {
+            Response::error('Sale not found', 404);
+        }
+        Response::json(['sale' => $receipt]);
+    }
+
+    /**
+     * Build the full receipt (sale + line items) for a sale, or null if it
+     * does not exist. Shared by show() and store().
+     */
+    private function receipt(int $id): ?array
+    {
         $db = Database::connection();
 
         $stmt = $db->prepare(
@@ -49,7 +62,7 @@ final class SaleController
         $stmt->execute([':id' => $id]);
         $sale = $stmt->fetch();
         if (!$sale) {
-            Response::error('Sale not found', 404);
+            return null;
         }
 
         $itemsStmt = $db->prepare(
@@ -59,25 +72,23 @@ final class SaleController
         );
         $itemsStmt->execute([':id' => $id]);
 
-        Response::json([
-            'sale' => [
-                'id'           => (int) $sale['id'],
-                'reference'    => $sale['reference'],
-                'total_amount' => (float) $sale['total_amount'],
-                'cashier'      => $sale['cashier'],
-                'created_at'   => $sale['created_at'],
-                'items'        => array_map(static function (array $i): array {
-                    return [
-                        'product_id' => (int) $i['product_id'],
-                        'name'       => $i['name'],
-                        'sku'        => $i['sku'],
-                        'quantity'   => (int) $i['quantity'],
-                        'unit_price' => (float) $i['unit_price'],
-                        'line_total' => (float) $i['line_total'],
-                    ];
-                }, $itemsStmt->fetchAll()),
-            ],
-        ]);
+        return [
+            'id'           => (int) $sale['id'],
+            'reference'    => $sale['reference'],
+            'total_amount' => (float) $sale['total_amount'],
+            'cashier'      => $sale['cashier'],
+            'created_at'   => $sale['created_at'],
+            'items'        => array_map(static function (array $i): array {
+                return [
+                    'product_id' => (int) $i['product_id'],
+                    'name'       => $i['name'],
+                    'sku'        => $i['sku'],
+                    'quantity'   => (int) $i['quantity'],
+                    'unit_price' => (float) $i['unit_price'],
+                    'line_total' => (float) $i['line_total'],
+                ];
+            }, $itemsStmt->fetchAll()),
+        ];
     }
 
     /**
@@ -190,7 +201,7 @@ final class SaleController
             throw $e;
         }
 
-        // Re-use show() to return the full receipt.
-        $this->show($saleId);
+        // Return the full receipt with a 201 Created.
+        Response::json(['sale' => $this->receipt($saleId)], 201);
     }
 }

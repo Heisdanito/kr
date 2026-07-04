@@ -71,6 +71,18 @@ header. Get a token from `/api/register` or `/api/login`.
 | GET    | `/api/sales`        | List recent sales               |
 | POST   | `/api/sales`        | Record a sale                   |
 | GET    | `/api/sales/{id}`   | Full receipt with line items    |
+| GET    | `/api/reports/summary`      | Totals: overall + today + product count |
+| GET    | `/api/reports/best-sellers` | Top products by units sold (`?limit=`)  |
+| GET    | `/api/reports/low-stock`    | Products at/below a stock threshold (`?threshold=`) |
+
+## Tests
+
+A dependency-free end-to-end suite boots its own throwaway SQLite server and
+exercises auth, products, sales and reports:
+
+```bash
+php tests/api_test.php     # exit 0 = all passed
+```
 
 ### Examples
 
