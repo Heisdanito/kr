@@ -41,13 +41,15 @@ $products = [
     ['SKU-004', 'Milk 1L',          12.00,  60],
 ];
 
+$exists = $db->prepare('SELECT 1 FROM products WHERE sku = :s');
 $insert = $db->prepare(
-    'INSERT INTO products (sku, name, price, stock)
-     VALUES (:s, :n, :p, :st)
-     ON DUPLICATE KEY UPDATE name = VALUES(name)'
+    'INSERT INTO products (sku, name, price, stock) VALUES (:s, :n, :p, :st)'
 );
 foreach ($products as [$sku, $name, $price, $stock]) {
-    $insert->execute([':s' => $sku, ':n' => $name, ':p' => $price, ':st' => $stock]);
+    $exists->execute([':s' => $sku]);
+    if (!$exists->fetch()) {
+        $insert->execute([':s' => $sku, ':n' => $name, ':p' => $price, ':st' => $stock]);
+    }
 }
 echo "Seeded " . count($products) . " products.\n";
 echo "Done.\n";

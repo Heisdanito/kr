@@ -22,7 +22,18 @@ No framework, no Composer dependencies required — just PHP 8.1+ and MySQL.
 - PHP 8.1+ with `pdo_mysql`
 - MySQL 8+ (or MariaDB 10.4+)
 
-## Setup
+## Quick start (zero-config, SQLite)
+
+Want to try it in 15 seconds with no MySQL server? Use the built-in SQLite
+dev mode — the database file and tables are created automatically:
+
+```bash
+echo "DB_CONNECTION=sqlite" > .env
+php -S localhost:8000 -t public public/index.php
+# open http://localhost:8000/  → register, add products, make sales
+```
+
+## Setup (MySQL, production)
 
 ```bash
 # 1. Create the database and tables
@@ -31,14 +42,15 @@ mysql -u root -p < database/schema.sql
 # 2. Configure credentials
 cp .env.example .env      # then edit .env
 
-# 3. Run the API
-php -S localhost:8000 -t public
+# 3. Run the app (index.php is the router script)
+php -S localhost:8000 -t public public/index.php
 
 # (optional) seed a demo admin + a few products
 php database/seed.php
 ```
 
-The API is now at `http://localhost:8000`.
+Open the **web POS** at `http://localhost:8000/` (login → add product →
+make a sale), or call the JSON API directly under `/api/...`.
 
 ## API
 

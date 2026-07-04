@@ -4,9 +4,19 @@ declare(strict_types=1);
 /**
  * KB-obj API — single entry point / router.
  *
- * Run locally:
- *   php -S localhost:8000 -t public
+ * Run locally (index.php acts as the router script):
+ *   php -S localhost:8000 -t public public/index.php
  */
+
+// When running under the PHP built-in server, let real static files
+// (app.html, etc.) be served as-is instead of routed through the API.
+if (php_sapi_name() === 'cli-server') {
+    $requested = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
+    $file = __DIR__ . $requested;
+    if ($requested !== '/' && $requested !== '/index.php' && is_file($file)) {
+        return false;
+    }
+}
 
 use KBObj\Response;
 use KBObj\Controllers\AuthController;
@@ -53,8 +63,18 @@ $auth = new AuthController();
 $products = new ProductController();
 $sales = new SaleController();
 
-// Health check / index
-if ($path === '/' || $path === '/api') {
+// Serve the web POS frontend at / and /app
+if ($method === 'GET' && ($path === '/' || $path === '/app')) {
+    $html = __DIR__ . '/app.html';
+    if (is_file($html)) {
+        header('Content-Type: text/html; charset=utf-8');
+        readfile($html);
+        exit;
+    }
+}
+
+// Health check / API index
+if ($path === '/api') {
     Response::json([
         'service' => 'KB-obj API',
         'status'  => 'ok',

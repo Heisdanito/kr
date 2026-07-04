@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KB-obj POS</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --accent:#38bdf8; --text:#e2e8f0; --muted:#94a3b8; --danger:#f87171; --ok:#4ade80; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:16px 24px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:18px; margin:0; color:var(--accent); }
+  main { max-width:1000px; margin:0 auto; padding:24px; display:grid; gap:24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  h2 { margin:0 0 14px; font-size:15px; color:var(--accent); }
+  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 4px; }
+  input { width:100%; padding:9px 11px; background:#0b1220; border:1px solid var(--line); border-radius:8px; color:var(--text); font-size:14px; }
+  button { background:var(--accent); color:#062033; border:0; padding:9px 16px; border-radius:8px; font-weight:600; cursor:pointer; font-size:14px; }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { text-align:left; padding:8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  .hidden { display:none; }
+  .msg { font-size:13px; margin-top:10px; min-height:18px; }
+  .msg.err { color:var(--danger); } .msg.ok { color:var(--ok); }
+  .pill { font-size:11px; background:#0b1220; border:1px solid var(--line); padding:2px 8px; border-radius:20px; color:var(--muted); }
+  .cart-add { width:70px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>KB-obj &middot; Point of Sale</h1>
+  <div id="who"></div>
+</header>
+
+<main>
+  <!-- AUTH -->
+  <section id="auth" class="card">
+    <h2 id="authTitle">Login</h2>
+    <div id="nameField" class="hidden">
+      <label>Name</label><input id="name" placeholder="Kojo Mensah">
+    </div>
+    <label>Email</label><input id="email" placeholder="you@shop.com">
+    <label>Password</label><input id="password" type="password" placeholder="••••••••">
+    <div style="margin-top:14px; display:flex; gap:10px;">
+      <button id="authBtn">Login</button>
+      <button class="ghost" id="toggleAuth">Need an account? Register</button>
+    </div>
+    <div id="authMsg" class="msg"></div>
+  </section>
+
+  <!-- APP -->
+  <div id="app" class="hidden" style="display:grid; gap:24px;">
+    <!-- Add product -->
+    <section class="card">
+      <h2>Add product</h2>
+      <div class="row">
+        <div><label>SKU</label><input id="pSku" placeholder="SKU-001"></div>
+        <div><label>Name</label><input id="pName" placeholder="Coca-Cola 50cl"></div>
+      </div>
+      <div class="row">
+        <div><label>Price</label><input id="pPrice" type="number" step="0.01" placeholder="5.00"></div>
+        <div><label>Stock</label><input id="pStock" type="number" placeholder="100"></div>
+      </div>
+      <div style="margin-top:14px;"><button id="addProductBtn">Add product</button></div>
+      <div id="productMsg" class="msg"></div>
+    </section>
+
+    <!-- Products + cart -->
+    <section class="card">
+      <h2>Products &amp; New sale</h2>
+      <table>
+        <thead><tr><th>SKU</th><th>Name</th><th>Price</th><th>Stock</th><th>Qty</th></tr></thead>
+        <tbody id="productRows"></tbody>
+      </table>
+      <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:center;">
+        <strong>Total: <span id="cartTotal">0.00</span></strong>
+        <button id="sellBtn">Complete sale</button>
+      </div>
+      <div id="saleMsg" class="msg"></div>
+    </section>
+
+    <!-- Recent sales -->
+    <section class="card">
+      <h2>Recent sales</h2>
+      <table>
+        <thead><tr><th>Reference</th><th>Cashier</th><th>Total</th><th>When</th></tr></thead>
+        <tbody id="salesRows"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<script>
+const API = location.origin;
+let token = localStorage.getItem('kb_token') || null;
+let registerMode = false;
+let products = [];
+
+const $ = id => document.getElementById(id);
+async function api(path, method='GET', body=null){
+  const headers = { 'Content-Type':'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : null });
+  const data = await res.json().catch(()=> ({}));
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+function setMsg(el, text, ok){ el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+// ---- Auth ----
+$('toggleAuth').onclick = () => {
+  registerMode = !registerMode;
+  $('authTitle').textContent = registerMode ? 'Register' : 'Login';
+  $('authBtn').textContent = registerMode ? 'Register' : 'Login';
+  $('nameField').classList.toggle('hidden', !registerMode);
+  $('toggleAuth').textContent = registerMode ? 'Have an account? Login' : 'Need an account? Register';
+};
+$('authBtn').onclick = async () => {
+  try {
+    const payload = { email:$('email').value.trim(), password:$('password').value };
+    if (registerMode) payload.name = $('name').value.trim();
+    const data = await api(registerMode ? '/api/register' : '/api/login', 'POST', payload);
+    token = data.token; localStorage.setItem('kb_token', token);
+    enterApp(data.user);
+  } catch (e){ setMsg($('authMsg'), e.message, false); }
+};
+
+function enterApp(user){
+  $('auth').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('who').innerHTML = `<span class="pill">${user.name} · ${user.role}</span> <button class="ghost" id="logoutBtn">Logout</button>`;
+  $('logoutBtn').onclick = logout;
+  loadProducts(); loadSales();
+}
+async function logout(){
+  try { await api('/api/logout','POST'); } catch(e){}
+  token = null; localStorage.removeItem('kb_token'); location.reload();
+}
+
+// ---- Products ----
+$('addProductBtn').onclick = async () => {
+  try {
+    await api('/api/products','POST',{
+      sku:$('pSku').value.trim(), name:$('pName').value.trim(),
+      price:parseFloat($('pPrice').value||'0'), stock:parseInt($('pStock').value||'0',10)
+    });
+    setMsg($('productMsg'),'Product added',true);
+    ['pSku','pName','pPrice','pStock'].forEach(i=>$(i).value='');
+    loadProducts();
+  } catch(e){ setMsg($('productMsg'), e.message, false); }
+};
+
+async function loadProducts(){
+  const data = await api('/api/products');
+  products = data.products;
+  $('productRows').innerHTML = products.map(p => `
+    <tr>
+      <td>${p.sku}</td><td>${p.name}</td>
+      <td>${p.price.toFixed(2)}</td><td>${p.stock}</td>
+      <td><input class="cart-add" type="number" min="0" max="${p.stock}" value="0"
+           data-id="${p.id}" data-price="${p.price}" oninput="recalc()"></td>
+    </tr>`).join('');
+  recalc();
+}
+
+function recalc(){
+  let total = 0;
+  document.querySelectorAll('.cart-add').forEach(i => {
+    total += (parseInt(i.value||'0',10)) * parseFloat(i.dataset.price);
+  });
+  $('cartTotal').textContent = total.toFixed(2);
+}
+
+$('sellBtn').onclick = async () => {
+  const items = [];
+  document.querySelectorAll('.cart-add').forEach(i => {
+    const q = parseInt(i.value||'0',10);
+    if (q > 0) items.push({ product_id: parseInt(i.dataset.id,10), quantity: q });
+  });
+  if (!items.length){ setMsg($('saleMsg'),'Add at least one item', false); return; }
+  try {
+    const data = await api('/api/sales','POST',{ items });
+    setMsg($('saleMsg'), `Sale ${data.sale.reference} recorded — total ${data.sale.total_amount.toFixed(2)}`, true);
+    loadProducts(); loadSales();
+  } catch(e){ setMsg($('saleMsg'), e.message, false); }
+};
+
+// ---- Sales ----
+async function loadSales(){
+  const data = await api('/api/sales');
+  $('salesRows').innerHTML = data.sales.map(s => `
+    <tr><td>${s.reference}</td><td>${s.cashier}</td>
+        <td>${s.total_amount.toFixed(2)}</td><td>${s.created_at}</td></tr>`).join('');
+}
+
+// ---- Boot ----
+if (token) { api('/api/me').then(d => enterApp(d.user)).catch(()=>{ token=null; localStorage.removeItem('kb_token'); }); }
+</script>
+</body>
+</html>

@@ -26,20 +26,27 @@ if (is_readable($envFile)) {
     }
 }
 
-function env(string $key, ?string $default = null): ?string
-{
-    $value = getenv($key);
-    return $value === false ? $default : $value;
+// Guarded: config.php is included from several places in one request.
+if (!function_exists('env')) {
+    function env(string $key, ?string $default = null): ?string
+    {
+        $value = getenv($key);
+        return $value === false ? $default : $value;
+    }
 }
 
 return [
     'db' => [
-        'host'     => env('DB_HOST', '127.0.0.1'),
-        'port'     => (int) env('DB_PORT', '3306'),
-        'database' => env('DB_NAME', 'kb_obj'),
-        'username' => env('DB_USER', 'root'),
-        'password' => env('DB_PASS', ''),
-        'charset'  => 'utf8mb4',
+        // 'mysql' (production) or 'sqlite' (zero-config local dev/testing)
+        'connection' => env('DB_CONNECTION', 'mysql'),
+        'host'       => env('DB_HOST', '127.0.0.1'),
+        'port'       => (int) env('DB_PORT', '3306'),
+        'database'   => env('DB_NAME', 'kb_obj'),
+        'username'   => env('DB_USER', 'root'),
+        'password'   => env('DB_PASS', ''),
+        'charset'    => 'utf8mb4',
+        // Path used only when connection = sqlite.
+        'sqlite_path' => env('DB_SQLITE_PATH', dirname(__DIR__) . '/database/kb_obj.sqlite'),
     ],
     'auth' => [
         // How long a login token stays valid (seconds). Default: 7 days.

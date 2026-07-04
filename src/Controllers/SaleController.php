@@ -116,10 +116,10 @@ final class SaleController
             $total = 0.0;
 
             foreach ($quantities as $productId => $qty) {
-                // Lock the row so concurrent sales can't oversell.
+                // Lock the row so concurrent sales can't oversell (MySQL).
                 $stmt = $db->prepare(
                     'SELECT id, name, price, stock, is_active
-                       FROM products WHERE id = :id FOR UPDATE'
+                       FROM products WHERE id = :id' . Database::forUpdate()
                 );
                 $stmt->execute([':id' => $productId]);
                 $product = $stmt->fetch();

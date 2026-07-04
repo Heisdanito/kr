@@ -56,7 +56,7 @@ final class Auth
                FROM api_tokens t
                JOIN users u ON u.id = t.user_id
               WHERE t.token_hash = :hash
-                AND t.expires_at > NOW()
+                AND t.expires_at > CURRENT_TIMESTAMP
               LIMIT 1'
         );
         $stmt->execute([':hash' => $hash]);
