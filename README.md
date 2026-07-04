@@ -74,6 +74,20 @@ header. Get a token from `/api/register` or `/api/login`.
 | GET    | `/api/reports/summary`      | Totals: overall + today + product count |
 | GET    | `/api/reports/best-sellers` | Top products by units sold (`?limit=`)  |
 | GET    | `/api/reports/low-stock`    | Products at/below a stock threshold (`?threshold=`) |
+| GET    | `/api/account`      | Current user's coin balance + purchase history |
+| POST   | `/api/buy`          | Buy coins: `{product_id, quantity}` → amount = price×qty |
+
+### Coin buying flow (web UI)
+
+The frontend at `/` is account-gated:
+
+- **Logged out** — no balance or amounts are shown; you only see login/register.
+- **Logged in** — your **coin balance** and purchase history load from
+  `/api/account`, and a **Buy coins** button opens the buy screen.
+- **Buy screen** — pick a coin and a quantity; the **amount to pay updates
+  live** (coin price × quantity). Confirming calls `POST /api/buy`, which
+  records the purchase, decrements supply, and credits your coin balance.
+- Admins additionally get an **Add a coin** panel.
 
 ## Tests
 

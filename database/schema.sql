@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
     email         VARCHAR(190)    NOT NULL,
     password_hash VARCHAR(255)    NOT NULL,
     role          ENUM('admin','cashier') NOT NULL DEFAULT 'cashier',
+    coin_balance  INT             NOT NULL DEFAULT 0,   -- coins the user owns
     created_at    TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_users_email (email)

@@ -52,7 +52,7 @@ final class Auth
 
         $hash = hash('sha256', $header);
         $stmt = Database::connection()->prepare(
-            'SELECT u.id, u.name, u.email, u.role
+            'SELECT u.id, u.name, u.email, u.role, u.coin_balance
                FROM api_tokens t
                JOIN users u ON u.id = t.user_id
               WHERE t.token_hash = :hash
@@ -67,6 +67,7 @@ final class Auth
         }
 
         $user['id'] = (int) $user['id'];
+        $user['coin_balance'] = (int) $user['coin_balance'];
         return $user;
     }
 

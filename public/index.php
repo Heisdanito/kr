@@ -23,6 +23,7 @@ use KBObj\Controllers\AuthController;
 use KBObj\Controllers\ProductController;
 use KBObj\Controllers\SaleController;
 use KBObj\Controllers\ReportController;
+use KBObj\Controllers\AccountController;
 
 // --- PSR-4-ish autoloader (no Composer required) --------------------------
 spl_autoload_register(static function (string $class): void {
@@ -64,6 +65,7 @@ $auth = new AuthController();
 $products = new ProductController();
 $sales = new SaleController();
 $reports = new ReportController();
+$account = new AccountController();
 
 // Serve the web POS frontend at / and /app
 if ($method === 'GET' && ($path === '/' || $path === '/app')) {
@@ -92,6 +94,8 @@ if ($path === '/api') {
             'GET /api/reports/summary',
             'GET /api/reports/best-sellers',
             'GET /api/reports/low-stock',
+            'GET /api/account',
+            'POST /api/buy',
         ],
     ]);
 }
@@ -109,6 +113,8 @@ $routes = [
     'GET /api/reports/summary'      => fn() => $reports->summary(),
     'GET /api/reports/best-sellers' => fn() => $reports->bestSellers(),
     'GET /api/reports/low-stock'    => fn() => $reports->lowStock(),
+    'GET /api/account'  => fn() => $account->show(),
+    'POST /api/buy'     => fn() => $account->buy(),
 ];
 
 $key = "$method $path";

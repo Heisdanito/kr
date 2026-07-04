@@ -3,90 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KB-obj POS</title>
+<title>KB-obj Coins</title>
 <style>
-  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --accent:#38bdf8; --text:#e2e8f0; --muted:#94a3b8; --danger:#f87171; --ok:#4ade80; }
+  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --accent:#38bdf8; --gold:#fbbf24;
+          --text:#e2e8f0; --muted:#94a3b8; --danger:#f87171; --ok:#4ade80; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
   header { padding:16px 24px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
   header h1 { font-size:18px; margin:0; color:var(--accent); }
-  main { max-width:1000px; margin:0 auto; padding:24px; display:grid; gap:24px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  main { max-width:820px; margin:0 auto; padding:24px; display:grid; gap:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
   h2 { margin:0 0 14px; font-size:15px; color:var(--accent); }
-  label { display:block; font-size:12px; color:var(--muted); margin:8px 0 4px; }
-  input { width:100%; padding:9px 11px; background:#0b1220; border:1px solid var(--line); border-radius:8px; color:var(--text); font-size:14px; }
-  button { background:var(--accent); color:#062033; border:0; padding:9px 16px; border-radius:8px; font-weight:600; cursor:pointer; font-size:14px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+  input, select { width:100%; padding:10px 12px; background:#0b1220; border:1px solid var(--line); border-radius:9px; color:var(--text); font-size:14px; }
+  button { background:var(--accent); color:#062033; border:0; padding:10px 18px; border-radius:9px; font-weight:600; cursor:pointer; font-size:14px; }
+  button.gold { background:var(--gold); color:#3a2c00; }
   button.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
   .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th,td { text-align:left; padding:8px; border-bottom:1px solid var(--line); }
   th { color:var(--muted); font-weight:500; }
   .hidden { display:none; }
-  .msg { font-size:13px; margin-top:10px; min-height:18px; }
+  .msg { font-size:13px; margin-top:12px; min-height:18px; }
   .msg.err { color:var(--danger); } .msg.ok { color:var(--ok); }
-  .pill { font-size:11px; background:#0b1220; border:1px solid var(--line); padding:2px 8px; border-radius:20px; color:var(--muted); }
-  .cart-add { width:70px; }
+  .pill { font-size:12px; background:#0b1220; border:1px solid var(--line); padding:4px 10px; border-radius:20px; color:var(--muted); }
+  .balance { display:flex; align-items:baseline; gap:10px; }
+  .balance .num { font-size:40px; font-weight:700; color:var(--gold); }
+  .balance .lbl { color:var(--muted); font-size:13px; }
+  .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+  .amount { font-size:26px; font-weight:700; color:var(--gold); }
 </style>
 </head>
 <body>
 <header>
-  <h1>KB-obj &middot; Point of Sale</h1>
-  <div id="who"></div>
+  <h1>KB-obj &middot; Coins</h1>
+  <div id="headerRight"></div>
 </header>
 
 <main>
-  <!-- AUTH -->
+  <!-- ============ LOGGED OUT ============ -->
   <section id="auth" class="card">
-    <h2 id="authTitle">Login</h2>
+    <h2 id="authTitle">Login to your account</h2>
+    <p class="sub">You must be logged in to view your balance or buy coins.</p>
     <div id="nameField" class="hidden">
       <label>Name</label><input id="name" placeholder="Kojo Mensah">
     </div>
-    <label>Email</label><input id="email" placeholder="you@shop.com">
+    <label>Email</label><input id="email" placeholder="you@email.com">
     <label>Password</label><input id="password" type="password" placeholder="••••••••">
-    <div style="margin-top:14px; display:flex; gap:10px;">
+    <div style="margin-top:16px; display:flex; gap:10px;">
       <button id="authBtn">Login</button>
-      <button class="ghost" id="toggleAuth">Need an account? Register</button>
+      <button class="ghost" id="toggleAuth">New here? Create account</button>
     </div>
     <div id="authMsg" class="msg"></div>
   </section>
 
-  <!-- APP -->
-  <div id="app" class="hidden" style="display:grid; gap:24px;">
-    <!-- Add product -->
+  <!-- ============ LOGGED IN ============ -->
+  <div id="app" class="hidden" style="display:grid; gap:20px;">
+
+    <!-- Account overview -->
     <section class="card">
-      <h2>Add product</h2>
-      <div class="row">
-        <div><label>SKU</label><input id="pSku" placeholder="SKU-001"></div>
-        <div><label>Name</label><input id="pName" placeholder="Coca-Cola 50cl"></div>
+      <h2>Your account</h2>
+      <div class="balance">
+        <span class="num" id="coinBalance">0</span>
+        <span class="lbl">coins owned</span>
       </div>
-      <div class="row">
-        <div><label>Price</label><input id="pPrice" type="number" step="0.01" placeholder="5.00"></div>
-        <div><label>Stock</label><input id="pStock" type="number" placeholder="100"></div>
+      <div class="sub" id="accountSub">Total spent: 0.00 across 0 purchase(s)</div>
+      <div style="margin-top:18px;">
+        <button class="gold" id="buyToggle">Buy coins &rarr;</button>
       </div>
-      <div style="margin-top:14px;"><button id="addProductBtn">Add product</button></div>
-      <div id="productMsg" class="msg"></div>
     </section>
 
-    <!-- Products + cart -->
-    <section class="card">
-      <h2>Products &amp; New sale</h2>
-      <table>
-        <thead><tr><th>SKU</th><th>Name</th><th>Price</th><th>Stock</th><th>Qty</th></tr></thead>
-        <tbody id="productRows"></tbody>
-      </table>
-      <div style="margin-top:16px; display:flex; justify-content:space-between; align-items:center;">
-        <strong>Total: <span id="cartTotal">0.00</span></strong>
-        <button id="sellBtn">Complete sale</button>
+    <!-- Buy screen (hidden until toggled) -->
+    <section id="buyScreen" class="card hidden">
+      <h2>Buy coins</h2>
+      <label>Choose a coin</label>
+      <select id="coinSelect"></select>
+      <div class="row">
+        <div>
+          <label>How many?</label>
+          <input id="buyQty" type="number" min="1" value="1" oninput="recalcAmount()">
+        </div>
+        <div>
+          <label>Available</label>
+          <input id="coinStock" disabled>
+        </div>
       </div>
-      <div id="saleMsg" class="msg"></div>
+      <div style="margin-top:18px; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="sub">Amount to pay</div>
+          <div class="amount"><span id="buyAmount">0.00</span></div>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="ghost" id="buyCancel">Cancel</button>
+          <button class="gold" id="buyConfirm">Confirm purchase</button>
+        </div>
+      </div>
+      <div id="buyMsg" class="msg"></div>
     </section>
 
-    <!-- Recent sales -->
+    <!-- Admin: add a coin -->
+    <section id="adminCard" class="card hidden">
+      <h2>Add a coin (admin)</h2>
+      <div class="row">
+        <div><label>Code / SKU</label><input id="pSku" placeholder="STK"></div>
+        <div><label>Coin name</label><input id="pName" placeholder="StackCoin"></div>
+      </div>
+      <div class="row">
+        <div><label>Price per coin</label><input id="pPrice" type="number" step="0.01" placeholder="5.00"></div>
+        <div><label>Supply / stock</label><input id="pStock" type="number" placeholder="1000"></div>
+      </div>
+      <div style="margin-top:14px;"><button id="addCoinBtn">Add coin</button></div>
+      <div id="adminMsg" class="msg"></div>
+    </section>
+
+    <!-- Purchase history -->
     <section class="card">
-      <h2>Recent sales</h2>
+      <h2>Purchase history</h2>
       <table>
-        <thead><tr><th>Reference</th><th>Cashier</th><th>Total</th><th>When</th></tr></thead>
-        <tbody id="salesRows"></tbody>
+        <thead><tr><th>Reference</th><th>Coin</th><th>Qty</th><th>Amount</th><th>When</th></tr></thead>
+        <tbody id="historyRows"><tr><td colspan="5" class="sub">No purchases yet.</td></tr></tbody>
       </table>
     </section>
   </div>
@@ -96,7 +132,8 @@
 const API = location.origin;
 let token = localStorage.getItem('kb_token') || null;
 let registerMode = false;
-let products = [];
+let coins = [];        // buyable products
+let currentUser = null;
 
 const $ = id => document.getElementById(id);
 async function api(path, method='GET', body=null){
@@ -108,14 +145,15 @@ async function api(path, method='GET', body=null){
   return data;
 }
 function setMsg(el, text, ok){ el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+const money = n => Number(n).toFixed(2);
 
-// ---- Auth ----
+// ---------- Auth ----------
 $('toggleAuth').onclick = () => {
   registerMode = !registerMode;
-  $('authTitle').textContent = registerMode ? 'Register' : 'Login';
-  $('authBtn').textContent = registerMode ? 'Register' : 'Login';
+  $('authTitle').textContent = registerMode ? 'Create your account' : 'Login to your account';
+  $('authBtn').textContent = registerMode ? 'Create account' : 'Login';
   $('nameField').classList.toggle('hidden', !registerMode);
-  $('toggleAuth').textContent = registerMode ? 'Have an account? Login' : 'Need an account? Register';
+  $('toggleAuth').textContent = registerMode ? 'Have an account? Login' : 'New here? Create account';
 };
 $('authBtn').onclick = async () => {
   try {
@@ -123,80 +161,100 @@ $('authBtn').onclick = async () => {
     if (registerMode) payload.name = $('name').value.trim();
     const data = await api(registerMode ? '/api/register' : '/api/login', 'POST', payload);
     token = data.token; localStorage.setItem('kb_token', token);
-    enterApp(data.user);
+    await enterApp();
   } catch (e){ setMsg($('authMsg'), e.message, false); }
 };
 
-function enterApp(user){
+async function enterApp(){
+  // Only now — when authenticated — do we fetch and show any amounts.
+  const acct = (await api('/api/account')).account;
+  currentUser = acct.user;
   $('auth').classList.add('hidden');
   $('app').classList.remove('hidden');
-  $('who').innerHTML = `<span class="pill">${user.name} · ${user.role}</span> <button class="ghost" id="logoutBtn">Logout</button>`;
+  $('headerRight').innerHTML =
+    `<span class="pill">${currentUser.name}</span> `
+    + `<span class="pill" style="color:var(--gold)">🪙 <span id="hdrBal">${acct.coin_balance}</span></span> `
+    + `<button class="ghost" id="logoutBtn">Logout</button>`;
   $('logoutBtn').onclick = logout;
-  loadProducts(); loadSales();
+  $('adminCard').classList.toggle('hidden', currentUser.role !== 'admin');
+  renderAccount(acct);
+  await loadCoins();
 }
 async function logout(){
   try { await api('/api/logout','POST'); } catch(e){}
   token = null; localStorage.removeItem('kb_token'); location.reload();
 }
 
-// ---- Products ----
-$('addProductBtn').onclick = async () => {
+function renderAccount(acct){
+  $('coinBalance').textContent = acct.coin_balance;
+  $('hdrBal').textContent = acct.coin_balance;
+  $('accountSub').textContent =
+    `Total spent: ${money(acct.total_spent)} across ${acct.purchase_count} purchase(s)`;
+  const rows = acct.purchases;
+  $('historyRows').innerHTML = rows.length
+    ? rows.map(p => `<tr><td>${p.reference}</td><td>${p.coin}</td><td>${p.quantity}</td>
+                     <td>${money(p.amount)}</td><td>${p.created_at}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="sub">No purchases yet.</td></tr>';
+}
+async function refreshAccount(){ renderAccount((await api('/api/account')).account); }
+
+// ---------- Buy flow ----------
+async function loadCoins(){
+  coins = (await api('/api/products')).products.filter(c => c.is_active);
+  $('coinSelect').innerHTML = coins.length
+    ? coins.map(c => `<option value="${c.id}">${c.name} — ${money(c.price)} each (${c.stock} left)</option>`).join('')
+    : '<option value="">No coins available</option>';
+  updateCoinMeta();
+}
+function selectedCoin(){ return coins.find(c => c.id === parseInt($('coinSelect').value,10)); }
+function updateCoinMeta(){
+  const c = selectedCoin();
+  $('coinStock').value = c ? c.stock : 0;
+  if (c) $('buyQty').max = c.stock;
+  recalcAmount();
+}
+function recalcAmount(){
+  const c = selectedCoin();
+  const qty = parseInt($('buyQty').value || '0', 10);
+  $('buyAmount').textContent = money(c ? c.price * qty : 0);
+}
+$('coinSelect').onchange = updateCoinMeta;
+
+$('buyToggle').onclick = () => { $('buyScreen').classList.remove('hidden'); $('buyScreen').scrollIntoView({behavior:'smooth'}); };
+$('buyCancel').onclick = () => { $('buyScreen').classList.add('hidden'); setMsg($('buyMsg'),'',true); };
+
+$('buyConfirm').onclick = async () => {
+  const c = selectedCoin();
+  const qty = parseInt($('buyQty').value || '0', 10);
+  if (!c || qty < 1){ setMsg($('buyMsg'), 'Pick a coin and a quantity of at least 1', false); return; }
+  $('buyConfirm').disabled = true;
+  try {
+    const data = await api('/api/buy','POST',{ product_id: c.id, quantity: qty });
+    setMsg($('buyMsg'),
+      `✔ Bought ${data.purchase.quantity} × ${data.purchase.coin} for ${money(data.purchase.amount)}. New balance: ${data.coin_balance} coins.`, true);
+    await loadCoins();
+    await refreshAccount();
+  } catch(e){ setMsg($('buyMsg'), e.message, false); }
+  finally { $('buyConfirm').disabled = false; }
+};
+
+// ---------- Admin: add coin ----------
+$('addCoinBtn').onclick = async () => {
   try {
     await api('/api/products','POST',{
       sku:$('pSku').value.trim(), name:$('pName').value.trim(),
       price:parseFloat($('pPrice').value||'0'), stock:parseInt($('pStock').value||'0',10)
     });
-    setMsg($('productMsg'),'Product added',true);
+    setMsg($('adminMsg'),'Coin added',true);
     ['pSku','pName','pPrice','pStock'].forEach(i=>$(i).value='');
-    loadProducts();
-  } catch(e){ setMsg($('productMsg'), e.message, false); }
+    await loadCoins();
+  } catch(e){ setMsg($('adminMsg'), e.message, false); }
 };
 
-async function loadProducts(){
-  const data = await api('/api/products');
-  products = data.products;
-  $('productRows').innerHTML = products.map(p => `
-    <tr>
-      <td>${p.sku}</td><td>${p.name}</td>
-      <td>${p.price.toFixed(2)}</td><td>${p.stock}</td>
-      <td><input class="cart-add" type="number" min="0" max="${p.stock}" value="0"
-           data-id="${p.id}" data-price="${p.price}" oninput="recalc()"></td>
-    </tr>`).join('');
-  recalc();
+// ---------- Boot ----------
+if (token) {
+  enterApp().catch(()=>{ token=null; localStorage.removeItem('kb_token'); });
 }
-
-function recalc(){
-  let total = 0;
-  document.querySelectorAll('.cart-add').forEach(i => {
-    total += (parseInt(i.value||'0',10)) * parseFloat(i.dataset.price);
-  });
-  $('cartTotal').textContent = total.toFixed(2);
-}
-
-$('sellBtn').onclick = async () => {
-  const items = [];
-  document.querySelectorAll('.cart-add').forEach(i => {
-    const q = parseInt(i.value||'0',10);
-    if (q > 0) items.push({ product_id: parseInt(i.dataset.id,10), quantity: q });
-  });
-  if (!items.length){ setMsg($('saleMsg'),'Add at least one item', false); return; }
-  try {
-    const data = await api('/api/sales','POST',{ items });
-    setMsg($('saleMsg'), `Sale ${data.sale.reference} recorded — total ${data.sale.total_amount.toFixed(2)}`, true);
-    loadProducts(); loadSales();
-  } catch(e){ setMsg($('saleMsg'), e.message, false); }
-};
-
-// ---- Sales ----
-async function loadSales(){
-  const data = await api('/api/sales');
-  $('salesRows').innerHTML = data.sales.map(s => `
-    <tr><td>${s.reference}</td><td>${s.cashier}</td>
-        <td>${s.total_amount.toFixed(2)}</td><td>${s.created_at}</td></tr>`).join('');
-}
-
-// ---- Boot ----
-if (token) { api('/api/me').then(d => enterApp(d.user)).catch(()=>{ token=null; localStorage.removeItem('kb_token'); }); }
 </script>
 </body>
 </html>

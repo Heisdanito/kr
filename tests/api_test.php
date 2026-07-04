@@ -136,6 +136,33 @@ try {
     $lowNames = array_column($r['json']['low_stock'] ?? [], 'name');
     check('low-stock (<=50) includes Bread', in_array('Bread', $lowNames, true));
 
+    // Account requires auth (logged-out sees no balance)
+    $r = req('GET', '/api/account');
+    check('account requires auth (401)', $r['status'] === 401);
+
+    // Account shows zero balance before buying
+    $r = req('GET', '/api/account', null, $token);
+    check('account starts at 0 coins', ($r['json']['account']['coin_balance'] ?? -1) === 0);
+
+    // Buy 5 coins of Coke (price 5.00 -> amount 25.00)
+    $r = req('POST', '/api/buy', ['product_id' => $coke, 'quantity' => 5], $token);
+    check('buy returns 201', $r['status'] === 201);
+    check('buy amount = 25.00', abs(($r['json']['purchase']['amount'] ?? 0) - 25.0) < 0.001);
+    check('coin balance now 5', ($r['json']['coin_balance'] ?? -1) === 5);
+
+    // Buy more; balance accumulates
+    $r = req('POST', '/api/buy', ['product_id' => $coke, 'quantity' => 2], $token);
+    check('coin balance accumulates to 7', ($r['json']['coin_balance'] ?? -1) === 7);
+
+    // Buy beyond stock is blocked
+    $r = req('POST', '/api/buy', ['product_id' => $coke, 'quantity' => 99999], $token);
+    check('buy beyond stock blocked (409)', $r['status'] === 409);
+
+    // Account reflects purchases + spend
+    $r = req('GET', '/api/account', null, $token);
+    check('account balance is 7', ($r['json']['account']['coin_balance'] ?? -1) === 7);
+    check('account lists purchases', count($r['json']['account']['purchases'] ?? []) >= 2);
+
     // Bad login
     $r = req('POST', '/api/login', ['email' => 'k@shop.test', 'password' => 'nope']);
     check('bad login rejected (401)', $r['status'] === 401);

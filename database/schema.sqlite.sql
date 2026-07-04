@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS users (
     email         TEXT    NOT NULL UNIQUE,
     password_hash TEXT    NOT NULL,
     role          TEXT    NOT NULL DEFAULT 'cashier' CHECK (role IN ('admin','cashier')),
+    coin_balance  INTEGER NOT NULL DEFAULT 0,
     created_at    TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
