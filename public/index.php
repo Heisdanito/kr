@@ -1,0 +1,108 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * KB-obj API — single entry point / router.
+ *
+ * Run locally:
+ *   php -S localhost:8000 -t public
+ */
+
+use KBObj\Response;
+use KBObj\Controllers\AuthController;
+use KBObj\Controllers\ProductController;
+use KBObj\Controllers\SaleController;
+
+// --- PSR-4-ish autoloader (no Composer required) --------------------------
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'KBObj\\';
+    if (!str_starts_with($class, $prefix)) {
+        return;
+    }
+    $relative = substr($class, strlen($prefix));
+    $file = dirname(__DIR__) . '/src/' . str_replace('\\', '/', $relative) . '.php';
+    if (is_file($file)) {
+        require $file;
+    }
+});
+
+// --- CORS (allow a separate frontend to call the API) ---------------------
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Headers: Authorization, Content-Type');
+header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
+// --- Fatal error safety net -----------------------------------------------
+set_exception_handler(static function (Throwable $e): void {
+    error_log((string) $e);
+    Response::json(['error' => 'Internal server error'], 500);
+});
+
+// --- Resolve method + path ------------------------------------------------
+$method = $_SERVER['REQUEST_METHOD'];
+$path = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/', '/');
+if ($path === '') {
+    $path = '/';
+}
+
+// --- Routes ---------------------------------------------------------------
+$auth = new AuthController();
+$products = new ProductController();
+$sales = new SaleController();
+
+// Health check / index
+if ($path === '/' || $path === '/api') {
+    Response::json([
+        'service' => 'KB-obj API',
+        'status'  => 'ok',
+        'endpoints' => [
+            'POST /api/register',
+            'POST /api/login',
+            'GET  /api/me',
+            'POST /api/logout',
+            'GET|POST /api/products',
+            'GET|PUT|DELETE /api/products/{id}',
+            'GET|POST /api/sales',
+            'GET /api/sales/{id}',
+        ],
+    ]);
+}
+
+// Static routes
+$routes = [
+    'POST /api/register' => fn() => $auth->register(),
+    'POST /api/login'    => fn() => $auth->login(),
+    'GET /api/me'        => fn() => $auth->me(),
+    'POST /api/logout'   => fn() => $auth->logout(),
+    'GET /api/products'  => fn() => $products->index(),
+    'POST /api/products' => fn() => $products->store(),
+    'GET /api/sales'     => fn() => $sales->index(),
+    'POST /api/sales'    => fn() => $sales->store(),
+];
+
+$key = "$method $path";
+if (isset($routes[$key])) {
+    $routes[$key]();
+}
+
+// Parameterised routes: /api/products/{id} and /api/sales/{id}
+if (preg_match('#^/api/products/(\d+)$#', $path, $m)) {
+    $id = (int) $m[1];
+    match ($method) {
+        'GET'    => $products->show($id),
+        'PUT'    => $products->update($id),
+        'DELETE' => $products->destroy($id),
+        default  => Response::error('Method not allowed', 405),
+    };
+}
+if (preg_match('#^/api/sales/(\d+)$#', $path, $m)) {
+    match ($method) {
+        'GET'   => $sales->show((int) $m[1]),
+        default => Response::error('Method not allowed', 405),
+    };
+}
+
+Response::json(['error' => 'Not found'], 404);
